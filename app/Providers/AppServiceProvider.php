@@ -33,7 +33,7 @@ class AppServiceProvider extends ServiceProvider
             $me = Auth::user();
             $view->with([
                 'me' => $me,
-                'light' => request()->cookie('theme') === 'light',
+                'light' => request()->cookie('theme') !== 'dark',
                 'unread' => $me->alerts()->whereNull('read_at')->count(),
                 'requests' => Issue::badge($me),
                 'quickProjects' => Project::visibleTo($me)->open()->orderBy('name')->get(['id', 'name', 'service', 'services']),
@@ -46,7 +46,7 @@ class AppServiceProvider extends ServiceProvider
             $me = Auth::user();
             $view->with([
                 'me' => $me,
-                'light' => request()->cookie('theme') === 'light',
+                'light' => request()->cookie('theme') !== 'dark',
                 'unread' => $me->alerts()->whereNull('read_at')->count(),
                 'waiting' => Approval::visibleTo($me)->open()->count() + Issue::visibleTo($me)->where('status', 'needs_info')->count(),
             ]);

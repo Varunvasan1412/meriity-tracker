@@ -12,7 +12,7 @@
 - **Type.** Inter Tight at 700 to 800, set tight, for headings and figures (`.fig`); Inter for everything you read. Sentence case everywhere. No small capitals above headings.
 - **Layout.** `.bento` has 12 columns; a card is as wide as its content needs. No cards inside cards. Lists are hairline rows.
 - **Motion.** 160 to 220 ms, only to show that something changed. Off when the device asks for less motion.
-- **Themes.** Dark is the default; a light theme for bright rooms uses the same rules (`html[data-theme=light]`, chosen in the menu). All body text is at least 4.5:1 in both.
+- **Themes.** Light is the default (`html[data-theme=light]`); a dark theme uses the same rules and is chosen in the menu, which remembers it. Sign-in pages and the front page are always dark. All body text is at least 4.5:1 in both.
 - **Pages never reload.** Turbo (`public/js/turbo.js`) swaps the page in place. Script that touches a page goes in `setup()` in `app.js`; links to files are left alone.
 - **Settings.** What it is on the left, the control on the right, one section list beside them.
 - **No inline styles or scripts.** The security policy blocks them. Bar heights use the `.h0` to `.h20` classes (5% steps).

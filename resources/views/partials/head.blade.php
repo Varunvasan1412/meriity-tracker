@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="{{ empty($dark) && request()->cookie('theme') === 'light' ? '#F2F2F3' : '#0E0E10' }}">
+<meta name="theme-color" content="{{ empty($dark) && request()->cookie('theme') !== 'dark' ? '#F2F2F3' : '#0E0E10' }}">
 <meta name="robots" content="noindex, nofollow">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@hasSection('title')@yield('title') · @endif Meriity Teams</title>
