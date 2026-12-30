@@ -1,0 +1,1 @@
+<ul class="news">@foreach ($updates as $u)<li><div class="prose">@text($u->body)</div><small>{{ $u->user?->name ?? 'Meriity' }}, {{ \App\Support\Dates::stamp($u->created_at) }}@if ($u->project) · <a href="{{ route('portal.project', $u->project_id) }}">{{ $u->project->name }}</a>@endif</small></li>@endforeach</ul>

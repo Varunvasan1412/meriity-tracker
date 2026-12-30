@@ -1,0 +1,3 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>You can't do that · Meriity Teams</title><link rel="icon" href="{{ asset('brand/mark.svg') }}" type="image/svg+xml"><link rel="stylesheet" href="{{ asset('css/app.css') }}"></head>
+<body class="auth lost">@include('partials.city')<p class="auth-brand"><x-logo /><span>Teams</span></p><main class="auth-main"><div class="auth-card"><h1>You can't do that</h1><p>{{ $exception->getMessage() ?: "Your role does not allow this." }}</p><p><a class="btn" href="/">Go to Meriity Teams</a></p></div></main></body></html>

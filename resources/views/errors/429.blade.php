@@ -1,0 +1,3 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Too many requests · Meriity Teams</title><link rel="icon" href="{{ asset('brand/mark.svg') }}" type="image/svg+xml"><link rel="stylesheet" href="{{ asset('css/app.css') }}"></head>
+<body class="auth lost">@include('partials.city')<p class="auth-brand"><x-logo /><span>Teams</span></p><main class="auth-main"><div class="auth-card"><h1>Too many requests</h1><p>Wait a minute and try again.</p><p><a class="btn" href="/">Go to Meriity Teams</a></p></div></main></body></html>

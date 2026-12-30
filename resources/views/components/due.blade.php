@@ -1,0 +1,2 @@
+@props(['task'])
+<span @class(['due', 'late' => $task->isOverdue(), 'soon' => $task->isOpen() && $task->due_date?->format('Y-m-d') === \App\Support\Dates::today()]) @if($task->due_date) title="{{ $task->due_date->format('l j F Y') }}" @endif>{{ $task->completed_at ? 'Done '.\App\Support\Dates::due($task->completed_at->copy()->setTimezone(config('teams.timezone')), true) : \App\Support\Dates::due($task->due_date) }}</span>

@@ -1,0 +1,15 @@
+/vendor
+/node_modules
+.env
+/bootstrap/cache/*.php
+/storage/logs/*
+/storage/app/private/*
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+!.gitignore
+*.zip
+.phpunit.result.cache
+.phpunit.cache
+/local-trial/data
+Credentials.txt

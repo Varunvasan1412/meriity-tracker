@@ -1,0 +1,2 @@
+<x-field label="New password" name="password" hint="At least 12 characters, with upper and lower case, a number and a symbol."><input type="password" name="password" required minlength="12" maxlength="72" autocomplete="new-password"></x-field>
+<x-field label="New password again" name="password_confirmation"><input type="password" name="password_confirmation" required maxlength="72" autocomplete="new-password"></x-field>

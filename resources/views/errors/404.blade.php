@@ -1,0 +1,3 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>We couldn't find that · Meriity Teams</title><link rel="icon" href="{{ asset('brand/mark.svg') }}" type="image/svg+xml"><link rel="stylesheet" href="{{ asset('css/app.css') }}"></head>
+<body class="auth lost">@include('partials.city')<p class="auth-brand"><x-logo /><span>Teams</span></p><main class="auth-main"><div class="auth-card"><h1>We couldn't find that</h1><p>It may have been removed, or it's in a project you don't belong to.</p><p><a class="btn" href="/">Go to Meriity Teams</a></p></div></main></body></html>
