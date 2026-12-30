@@ -6,10 +6,14 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\User;
 use App\Models\WorkEvent;
+use App\Models\WorkGroup;
 use App\Rules\Day;
 use App\Support\Audit;
+use App\Support\Phases;
+use App\Support\Recurring;
 use App\Support\TaskService;
 use App\Support\Timeline;
+use App\Support\WorkList;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +27,7 @@ class ProjectController extends Controller
     {
         $me = $this->me();
         $status = $request->query('status', 'open');
+        $type = $request->query('type');
         $search = is_string($request->query('q')) ? trim($request->query('q')) : '';
         // The clients this person may see, and their own company's projects when there are any.
         $clients = Organization::visibleTo($me)->whereHas('projects', fn ($q) => $q->visibleTo($me))->orderBy('name')->pluck('name', 'id')->all()
@@ -32,50 +37,48 @@ class ProjectController extends Controller
         $projects = Project::visibleTo($me)->withCounts()->with('organization', 'manager')
             ->when($status === 'open', fn ($q) => $q->open())
             ->when(array_key_exists($status, config('teams.project_statuses')), fn ($q) => $q->where('status', $status))
+            ->when(array_key_exists((string) $type, config('teams.project_types')), fn ($q) => $q->where('type', $type))
             ->inService($this->service())
             ->when($client, fn ($q) => $client === 'internal' ? $q->whereNull('organization_id') : $q->where('organization_id', $client))
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%'.addcslashes($search, '%_\\').'%')
                 ->orWhereHas('organization', fn ($o) => $o->where('name', 'like', '%'.addcslashes($search, '%_\\').'%'))))
             ->orderBy('name')->paginate(30)->withQueryString();
 
-        return view('projects.index', compact('projects', 'status', 'search', 'clients', 'client'));
+        return view('projects.index', compact('projects', 'status', 'type', 'search', 'clients', 'client'));
     }
 
     public function create()
     {
-        return view('projects.form', ['project' => new Project(['status' => 'active', 'manager_id' => $this->me()->id, 'organization_id' => request()->integer('client') ?: null])] + $this->lists());
+        return view('projects.form', ['project' => new Project(['manager_id' => $this->me()->id, 'organization_id' => request()->integer('client') ?: null])] + $this->lists());
     }
 
-    public function store(Request $request, TaskService $tasks): RedirectResponse
+    public function store(Request $request, WorkList $list): RedirectResponse
     {
         $d = $this->validated($request);
-        $project = DB::transaction(function () use ($request, $d, $tasks) {
-            $project = Project::create([...$d, 'created_by' => $this->me()->id]);
+        $project = DB::transaction(function () use ($request, $d, $list) {
+            $project = Project::create([...$d, 'status' => 'onboarding', 'created_by' => $this->me()->id]);
             $this->syncMembers($project, $request);
-            if ($request->boolean('starter_tasks')) {
-                // Unassigned and in the backlog, so nothing lands on anyone until a manager has been through the list.
-                foreach ($project->services as $service) {
-                    foreach (config("teams.services.$service.tasks") as [$title, $category]) {
-                        $tasks->create($project, ['title' => $title, 'category' => $category, 'service' => $service, 'status' => 'backlog'], $this->me());
-                    }
-                }
-            }
+            Phases::addChecks($project, Phases::groupsOf($project));
+            $list->add($project, (array) $request->input('templates', []), $this->me());
 
             return $project;
         });
         Audit::log('project created', $project->name);
 
-        return redirect()->route('projects.show', $project)->with('ok', 'Project created.');
+        return redirect()->route('projects.show', ['id' => $project->id, 'tab' => 'checklist'])->with('ok', 'Project created. It starts in Onboarding.');
     }
 
     public function show(Request $request, int $id)
     {
         $project = Project::visibleTo($this->me())->withCounts()->with('organization', 'manager', 'members')->findOrFail($id);
-        $tab = in_array($request->query('tab'), ['list', 'timeline', 'recurring', 'issues', 'activity'], true) ? $request->query('tab') : 'board';
+        $tab = in_array($request->query('tab'), ['checklist', 'list', 'timeline', 'recurring', 'issues', 'activity'], true) ? $request->query('tab') : 'board';
         $service = in_array($this->service(), $project->services, true) ? $this->service() : null;
-        $data = ['project' => $project, 'tab' => $tab, 'service' => $service];
+        $checks = $project->checks()->with('doneBy')->get()->groupBy('phase');
+        $data = ['project' => $project, 'tab' => $tab, 'service' => $service, 'checks' => $checks, 'repeats' => $project->recurring()->count(), 'waiting' => $project->recurring()->where('waiting', true)->count()];
 
-        if ($tab === 'recurring') {
+        if ($tab === 'checklist') {
+            $data['openTasks'] = $project->tasks()->open()->count();
+        } elseif ($tab === 'recurring') {
             $data['rules'] = $project->recurring()->with('assignee')->get();
             $data['people'] = $this->people();
         } elseif ($tab === 'timeline') {
@@ -102,21 +105,30 @@ class ProjectController extends Controller
         return view('projects.form', ['project' => $this->project($id)->load('members')] + $this->lists($this->project($id)));
     }
 
-    public function update(Request $request, int $id, TaskService $tasks): RedirectResponse
+    public function update(Request $request, int $id, TaskService $tasks, WorkList $list, Recurring $recurring): RedirectResponse
     {
         $project = $this->project($id);
         $d = $this->validated($request, $project);
-        $moved = DB::transaction(function () use ($request, $project, $d, $tasks) {
+        [$moved, $added] = DB::transaction(function () use ($request, $project, $d, $tasks, $list) {
+            [$before, $type] = [Phases::groupsOf($project), $project->type];
             $project->update($d);
             $this->syncMembers($project, $request);
-            // Work for a service that was taken off goes to the main one, so no task is left without a service.
+            // Work for a group that was taken off goes to the main one, so no task is left without a group.
             $project->recurring()->whereNotIn('service', $project->services)->update(['service' => $project->service]);
             $left = $project->tasks()->whereNotIn('service', $project->services)->with('project')->get();
             $left->each(fn ($t) => $tasks->update($t, ['service' => $project->service], $this->me()));
+            // The checklists follow the groups. What was ticked stays, as a record.
+            $project->checks()->whereNotNull('service')->whereNotIn('service', $project->services)->whereNull('done_at')->delete();
+            if ($type !== $project->type) {
+                Phases::changeType($project, $type, array_values(array_filter($before, fn ($g) => in_array($g, Phases::groupsOf($project), true))));
+            }
+            Phases::addChecks($project, array_values(array_filter(Phases::groupsOf($project), fn ($g) => ! in_array($g, $before, true))));
 
-            return $left->count();
+            return [$left->count(), $list->add($project, (array) $request->input('templates', []), $this->me())];
         });
-        $also = $moved ? " $moved ".($moved === 1 ? 'task' : 'tasks').' moved to '.config("teams.services.{$project->service}.label").'.' : '';
+        $recurring->run($project->id);
+        $also = ($moved ? " $moved ".($moved === 1 ? 'task' : 'tasks').' moved to '.WorkGroup::label($project->service).'.' : '')
+            .($added ? " $added ".($project->type === 'recurring' ? 'recurring ' : '').($added === 1 ? 'task' : 'tasks').' added.' : '');
         Audit::log('project updated', $project->name, ['members' => $project->members()->pluck('name')->all()]);
 
         // A manager who takes themselves off the project can no longer open it.
@@ -127,7 +139,7 @@ class ProjectController extends Controller
 
     private function lists(?Project $project = null): array
     {
-        return ['clients' => Organization::visibleTo($this->me())->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $project?->organization_id))->orderBy('name')->get(), 'people' => $this->people()];
+        return ['groups' => WorkList::groups($project), 'has' => $project ? WorkList::has($project) : [], 'clients' => Organization::visibleTo($this->me())->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $project?->organization_id))->orderBy('name')->get(), 'people' => $this->people()];
     }
 
     private function validated(Request $request, ?Project $project = null): array
@@ -136,15 +148,24 @@ class ProjectController extends Controller
             'name' => ['required', 'string', 'max:160'],
             'organization_id' => ['nullable', 'integer', Rule::exists('organizations', 'id')],
             'services' => ['required', 'array'],
-            'services.*' => [Rule::in(array_keys(config('teams.services')))],
-            'status' => ['required', Rule::in(array_keys(config('teams.project_statuses')))],
+            'services.*' => [Rule::in(WorkList::groups($project)->pluck('slug')->all())],
+            'subgroups' => ['nullable', 'array'],
+            'subgroups.*' => ['integer'],
+            'templates' => ['nullable', 'array'],
+            'templates.*' => ['integer'],
+            'type' => ['required', Rule::in(array_keys(config('teams.project_types')))],
             'description' => ['nullable', 'string', 'max:10000'],
             'manager_id' => $this->personRule(),
             'start_date' => ['nullable', new Day],
             'due_date' => ['nullable', new Day, $request->filled('start_date') ? 'after_or_equal:start_date' : 'bail'],
-        ], ['services.required' => 'Choose at least one service.'], ['organization_id' => 'client', 'due_date' => 'due date', 'start_date' => 'start date']);
-        // The main service comes first, and stays the main one for as long as the project has it.
+        ], ['services.required' => 'Choose at least one group.', 'type.required' => 'Choose Recurring or Non-recurring.'], ['organization_id' => 'client', 'due_date' => 'due date', 'start_date' => 'start date']);
+        if ($project && $d['type'] !== $project->type && $d['type'] === 'non_recurring' && $n = $project->recurring()->where('is_active', true)->count()) {
+            throw ValidationException::withMessages(['type' => "This project still has $n recurring ".Str::plural('task', $n).'. Pause or remove '.($n === 1 ? 'it' : 'them').' on the Recurring tab first.']);
+        }
+        // The main group comes first, and stays the main one for as long as the project has it.
         $d['services'] = collect($d['services'])->unique()->sortBy(fn ($s) => $s === $project?->service ? 0 : 1)->values()->all();
+        $d['subgroups'] = WorkList::check($d['type'], $d['services'], array_map('intval', $d['subgroups'] ?? []), $project);
+        unset($d['templates']);
 
         return $d;
     }

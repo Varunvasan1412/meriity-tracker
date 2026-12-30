@@ -5,7 +5,7 @@
 @php($user = auth()->user())
 <div class="head">
     <div><p class="crumb"><a href="{{ route('projects.index') }}">Projects</a> / @if ($project->organization)<a href="{{ route('clients.show', $project->organization_id) }}">{{ $project->organization->name }}</a>@else Internal @endif</p>
-        <h1>{{ $project->name }}</h1></div>
+        <h1>{{ $project->name }}</h1><p class="hint">{{ config("teams.project_types.{$project->type}") }} · {{ implode(', ', $project->serviceLabels()) }}</p></div>
     @if ($user->allows('manage'))<a class="btn ghost" href="{{ route('projects.edit', $project->id) }}">Edit project</a>@endif
 </div>
 <div data-live="summary">
@@ -21,9 +21,11 @@
     <ul class="points">@foreach ($parts as $reason => $points)<li><span>{{ $reason }}</span><b class="hot">−{{ $points }}</b></li>@endforeach</ul><p class="hint">Every project starts at 100 and loses points for these.</p></dialog>
 @endif
 </div>
+@php($now = $checks->get($project->phase, collect()))
+<ol class="phases" aria-label="Phases">@foreach (config('teams.project_phases') as $k => $l)<li @class(['past' => $loop->index < $project->phaseNumber(), 'here' => $k === $project->phase]) @if ($k === $project->phase) aria-current="step" @endif><a href="{{ route('projects.show', ['id' => $project->id, 'tab' => 'checklist']) }}#{{ $k }}">@if ($loop->index < $project->phaseNumber())<x-icon name="check" size="16" />@endif{{ $l }}@if ($k === $project->phase && $now->isNotEmpty()) <small>{{ $now->whereNotNull('done_at')->count() }} of {{ $now->count() }}</small>@endif</a></li>@endforeach</ol>
 <div class="views">
 <nav class="tabs" aria-label="Project views">
-    @foreach (['board' => 'Board', 'list' => 'List', 'timeline' => 'Timeline', 'recurring' => 'Recurring', 'issues' => 'Requests', 'activity' => 'Activity'] as $k => $l)
+    @foreach (['board' => 'Board', 'checklist' => 'Checklist', 'list' => 'List', 'timeline' => 'Timeline'] + ($project->type === 'recurring' || $repeats ? ['recurring' => 'Recurring'] : []) + [ 'issues' => 'Requests', 'activity' => 'Activity'] as $k => $l)
         <a href="{{ route('projects.show', ['id' => $project->id] + ($k === 'board' ? [] : ['tab' => $k]) + array_filter(['service' => $service])) }}" @if ($tab === $k) aria-current="page" @endif>{{ $l }}</a>
     @endforeach
 </nav>
@@ -32,6 +34,7 @@
 @endif
 @if ($project->description)<details class="about"><summary>About this project</summary><div class="prose">@text($project->description)</div></details>@endif
 </div>
+@if ($waiting && in_array($tab, ['board', 'list'], true))<p class="flash">{{ $waiting }} recurring {{ Str::plural('task', $waiting) }} will start {{ $project->phase === 'active' ? 'when this project is running again' : 'when this project moves to Active' }}. <a href="{{ route('projects.show', ['id' => $project->id, 'tab' => 'recurring']) }}">See them</a></p>@endif
 @if ($tab === 'board')
     <div class="board" data-board>
         @foreach ($columns as $status => $tasks)
@@ -47,7 +50,7 @@
                     <textarea name="title" rows="2" maxlength="200" required placeholder="What needs to be done?" aria-label="New task in {{ config("teams.task_statuses.$status") }}"></textarea>
                     <input type="hidden" name="project_id" value="{{ $project->id }}"><input type="hidden" name="status" value="{{ $status }}">
                     @if ($service)<input type="hidden" name="service" value="{{ $service }}"><input type="hidden" name="filtered" value="1">
-                    @elseif (count($project->services) > 1)<select name="service" aria-label="Service">@foreach ($project->serviceLabels() as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>@endif
+                    @elseif (count($project->services) > 1)<select name="service" aria-label="Group">@foreach ($project->serviceLabels() as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>@endif
                     <div><button class="btn sm">Add</button><button type="button" class="x" data-add-close aria-label="Cancel"><x-icon name="close" /></button></div>
                 </form>
                 @endif
@@ -61,6 +64,8 @@
         <x-field label="What is needed to unblock it" name="note" optional><input name="note" maxlength="400"></x-field>
         <footer><button value="" class="btn ghost">Cancel</button><button value="ok" class="btn">Mark blocked</button></footer>
     </form></dialog>
+@elseif ($tab === 'checklist')
+    @include('projects.checklist')
 @elseif ($tab === 'list')
     <section class="panel">
         @php($all = $columns->flatten(1))

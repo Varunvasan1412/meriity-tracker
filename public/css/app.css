@@ -111,7 +111,10 @@ input[type=checkbox], input[type=radio] { width: 17px; height: 17px; margin: 0; 
 .picks label:has(:checked) { border-color: var(--accent); background: var(--accent-bg); }
 .picks.tall { max-height: 220px; overflow: auto; }
 .picks.tall label { display: flex; border: 0; border-radius: 6px; margin: 0; padding: 5px 4px; background: none; }
-.starter { margin: -6px 0 16px 28px; }
+/* The tasks of a new project: a list to read down, not pills. */
+.work-pick h3 { padding: 12px 0 2px; }
+.work-pick label.check { display: flex; gap: 11px; margin: 0; padding: 8px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.work-pick b { overflow-wrap: anywhere; } .work-pick em { margin-left: 6px; font-size: .8125rem; font-style: normal; font-weight: 500; color: var(--mute); }
 
 /* ---------- frame ---------- */
 .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: var(--ground); }
@@ -779,3 +782,22 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; 
   .sect { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px 16px; }
   .who dl, .job dl, .job .fix { margin-left: 0; width: 100%; } .job { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- phases, checklists and the master list ---------- */
+.phases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+.phases a { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 7px; height: 100%; min-height: 38px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--card); color: var(--mute); font-size: .875rem; font-weight: 600; text-decoration: none; }
+.phases a:hover { border-color: var(--accent); }
+.phases .past a { color: var(--good); }
+.phases .here a { border-color: var(--pill); background: var(--pill); color: var(--pill-ink); } .phases .here small { color: inherit; }
+.phase { scroll-margin-top: 84px; }
+.phase.later .checks { opacity: .72; }
+.checks li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 20px; border-top: 1px solid var(--line); }
+.checks li > div { overflow-wrap: anywhere; } .checks small { display: block; }
+.checks .done .tick { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+.checks .done div > span { color: var(--mute); }
+.checks span.tick { cursor: default; } .checks li:not(.done) span.tick { color: transparent; border-color: var(--line-2); background: none; }
+.phase .pad.acts { align-items: center; }
+.mrow { display: grid; grid-template-columns: minmax(0, 1fr) 190px 70px; gap: 4px 16px; align-items: center; padding: 9px 20px; border-top: 1px solid var(--line); }
+.sub-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; } .sub-h a { font-size: .8125rem; font-weight: 500; }
+.filters.auto .btn.keep { display: inline-flex; }
+@media (max-width: 680px) { .phases { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mrow { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 16px; } .mrow .trow-main { grid-column: 1 / -1; } .checks li { padding-inline: 16px; } }

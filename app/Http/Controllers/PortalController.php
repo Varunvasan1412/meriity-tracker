@@ -50,7 +50,7 @@ class PortalController extends Controller
 
     public function projectList()
     {
-        return view('portal.projects', ['projects' => $this->projects()->orderByRaw("CASE WHEN status = 'completed' THEN 1 ELSE 0 END")->get()]);
+        return view('portal.projects', ['projects' => $this->projects()->orderByRaw("CASE WHEN status = 'closed' THEN 1 ELSE 0 END")->get()]);
     }
 
     public function showProject(int $id)

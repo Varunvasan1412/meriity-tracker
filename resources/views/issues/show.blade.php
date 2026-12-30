@@ -61,7 +61,7 @@
     <x-field label="Task" name="title" bag="convert"><input name="title" required maxlength="200" value="{{ $errors->convert->any() ? old('title') : ($made->isEmpty() ? $issue->title : '') }}"></x-field>
     <div class="grid2">
         <x-field label="Project" name="project_id" bag="convert"><select name="project_id" required>@include('partials.project-options', ['projects' => $own, 'empty' => 'Choose a project', 'value' => $errors->convert->any() ? old('project_id') : ($issue->project_id ?? ($own->count() === 1 ? $own->first()->id : null))])</select></x-field>
-        <x-field label="Service" name="service" bag="convert" hidden><x-service-pick :projects="$own" :value="$errors->convert->any() ? old('service') : null" /></x-field>
+        <x-field label="Group" name="service" bag="convert" hidden><x-service-pick :projects="$own" :value="$errors->convert->any() ? old('service') : null" /></x-field>
         <x-field label="Assign to" name="assignee_id" bag="convert"><select name="assignee_id"><x-options :list="$people->pluck('name', 'id')" :value="$errors->convert->any() ? old('assignee_id') : null" empty="Nobody yet" /></select></x-field>
         <x-field label="Reviewer" name="reviewer_id" bag="convert"><select name="reviewer_id"><x-options :list="$people->pluck('name', 'id')" :value="$errors->convert->any() ? old('reviewer_id') : null" empty="No review needed" /></select></x-field>
         <x-field label="Priority" name="priority" bag="convert" hint="Suggested from the severity."><select name="priority"><x-options :list="config('teams.priorities')" :value="$errors->convert->any() ? old('priority') : $issue->severity" /></select></x-field>

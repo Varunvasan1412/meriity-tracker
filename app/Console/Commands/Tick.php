@@ -23,6 +23,9 @@ class Tick extends Command
 
     public function handle(Recurring $recurring, Briefing $briefing): int
     {
+        if (app()->isDownForMaintenance()) {
+            return self::SUCCESS; // an update is changing the tables
+        }
         $lock = Cache::lock('teams-tick', 600);
         if (! $lock->get()) {
             $this->line('Another run is still working.');

@@ -34,10 +34,11 @@ return [
      * all_projects   sees every project (others see only projects they belong to)
      * manage         creates projects and clients, edits any task it can see, triages client issues
      * assign         creates tasks for other people, edits and reorders tasks, triages issues
+     * owners         edits other owners, the master list and the checklists
      * admin          manages the team, sees the security log and the settings page
      */
     'roles' => [
-        'owner' => ['label' => 'Owner', 'summary' => 'Everything, including other owners.', 'can' => ['all_projects', 'manage', 'assign', 'admin', 'owners']],
+        'owner' => ['label' => 'Owner', 'summary' => 'Everything, including other owners, the master list and the checklists.', 'can' => ['all_projects', 'manage', 'assign', 'admin', 'owners']],
         'admin' => ['label' => 'Admin', 'summary' => 'All projects, clients and team accounts, except owners.', 'can' => ['all_projects', 'manage', 'assign', 'admin']],
         'manager' => ['label' => 'Project manager', 'summary' => 'Creates projects and clients, and runs the projects they belong to.', 'can' => ['manage', 'assign']],
         'lead' => ['label' => 'Team lead', 'summary' => 'Assigns and reviews work in the projects they belong to.', 'can' => ['assign']],
@@ -74,7 +75,14 @@ return [
         'ads' => 'Paid ads', 'automation' => 'Automation', 'reporting' => 'Reporting', 'other' => 'Other',
     ],
 
-    'project_statuses' => ['planning' => 'Planning', 'active' => 'Active', 'on_hold' => 'On hold', 'completed' => 'Completed', 'archived' => 'Archived'],
+    // One project is one of these. The groups, sub-groups and tasks for each are in the database, under Master list.
+    'project_types' => ['recurring' => 'Recurring', 'non_recurring' => 'Non-recurring'],
+
+    // In this order. Each has a checklist, and everything in it has to be ticked before the project moves on.
+    'project_phases' => ['onboarding' => 'Onboarding', 'active' => 'Active', 'offboarding' => 'Offboarding', 'closed' => 'Closed'],
+
+    // The phase, unless the project is paused or put away.
+    'project_statuses' => ['onboarding' => 'Onboarding', 'active' => 'Active', 'offboarding' => 'Offboarding', 'closed' => 'Closed', 'on_hold' => 'On hold', 'archived' => 'Archived'],
 
     // What a client sees instead of our working stages.
     'client_task_statuses' => [
@@ -91,7 +99,14 @@ return [
         'pending' => 'Waiting for an answer', 'clarify' => 'Need clarification', 'approved' => 'Approved', 'changes' => 'Request changes', 'withdrawn' => 'Withdrawn',
     ],
 
+    // Days that count for daily work: 1 is Monday, 7 is Sunday.
+    'work_days' => array_map('intval', explode(',', (string) env('TEAMS_WORK_DAYS', '1,2,3,4,5,6'))),
+
+    // How often a non-recurring task in the master list comes up. For information only.
+    'one_off' => ['once' => 'Once', 'as_needed' => 'As needed'],
+
     'frequencies' => [
+        'daily' => ['label' => 'Every working day', 'days' => 1],
         'weekly' => ['label' => 'Every week', 'days' => 7],
         'fortnightly' => ['label' => 'Every two weeks', 'days' => 14],
         'monthly' => ['label' => 'Every month', 'months' => 1],
@@ -130,30 +145,5 @@ return [
     'issue_statuses' => [
         'new' => 'New', 'triage' => 'In triage', 'needs_info' => 'Needs information', 'accepted' => 'Accepted',
         'in_progress' => 'In progress', 'resolved' => 'Resolved', 'declined' => 'Declined',
-    ],
-
-    // Service lines: starter tasks [title, category] and usual repeating work [title, category, how often, days to finish it].
-    'services' => [
-        'seo' => ['label' => 'SEO and digital marketing', 'tasks' => [
-            ['Keyword research', 'seo'], ['Technical SEO audit', 'seo'], ['On-page optimisation', 'seo'], ['Content planning', 'content'],
-            ['Link-building activities', 'seo'], ['Performance monitoring', 'reporting'], ['Monthly reporting', 'reporting'],
-        ], 'recurring' => [['Keyword rank check', 'seo', 'weekly', 1], ['Backlink review', 'seo', 'monthly', 4], ['Technical SEO check', 'seo', 'monthly', 6], ['Monthly performance report', 'reporting', 'monthly', 4]]],
-        'website' => ['label' => 'Website development', 'tasks' => [
-            ['Requirement gathering', 'other'], ['Wireframes', 'design'], ['UI design', 'design'], ['Development', 'development'],
-            ['Responsive testing', 'development'], ['QA', 'development'], ['Client approval', 'other'], ['Deployment', 'development'],
-        ], 'recurring' => [['Updates, backups and uptime check', 'development', 'monthly', 3]]],
-        'social' => ['label' => 'Social media marketing', 'tasks' => [
-            ['Content calendar', 'social'], ['Creative production', 'design'], ['Caption writing', 'content'], ['Internal review', 'social'],
-            ['Client approval', 'social'], ['Scheduling', 'social'], ['Performance reporting', 'reporting'],
-        ], 'recurring' => [['Plan next week\'s posts', 'social', 'weekly', 2], ['Content calendar for the month', 'social', 'monthly', 5], ['Monthly social report', 'reporting', 'monthly', 4]]],
-        'ecommerce' => ['label' => 'E-commerce and marketplace', 'tasks' => [
-            ['Product listing', 'content'], ['Product optimisation', 'content'], ['Catalogue management', 'other'], ['Campaign management', 'ads'],
-            ['Inventory coordination', 'other'], ['Sales performance tracking', 'reporting'],
-        ], 'recurring' => [['Listing and stock check', 'other', 'weekly', 1], ['Monthly sales report', 'reporting', 'monthly', 4]]],
-        'automation' => ['label' => 'Automation and business enablement', 'tasks' => [
-            ['Process mapping', 'automation'], ['Workflow design', 'automation'], ['Integration', 'automation'], ['Testing', 'automation'],
-            ['Deployment', 'automation'], ['Monitoring', 'reporting'],
-        ], 'recurring' => [['Check automations are running', 'automation', 'weekly', 1]]],
-        'internal' => ['label' => 'Internal or other', 'tasks' => []],
     ],
 ];

@@ -11,11 +11,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Project extends Model
 {
-    protected $fillable = ['organization_id', 'name', 'service', 'services', 'status', 'description', 'manager_id', 'start_date', 'due_date', 'created_by'];
+    protected $fillable = ['organization_id', 'name', 'type', 'service', 'services', 'subgroups', 'status', 'phase', 'description', 'manager_id', 'start_date', 'due_date', 'created_by'];
 
-    protected $casts = ['services' => 'array', 'start_date' => 'date:Y-m-d', 'due_date' => 'date:Y-m-d'];
+    protected $casts = ['services' => 'array', 'subgroups' => 'array', 'start_date' => 'date:Y-m-d', 'due_date' => 'date:Y-m-d'];
 
-    /** `services` is everything the project covers. `service` is the main one, always the first of them. */
+    /** `services` is every group the project covers, by slug. `service` is the main one, always the first of them. */
     protected static function booted(): void
     {
         static::saving(function (self $p) {
@@ -23,13 +23,17 @@ class Project extends Model
                 $p->services = [$p->service ?? 'internal'];
             }
             $p->service = $p->services[0];
+            // `phase` stays what it was while the project is on hold or archived.
+            if (isset(config('teams.project_phases')[$p->status])) {
+                $p->phase = $p->status;
+            }
         });
     }
 
-    /** The project's services with their names, the main one first. */
+    /** The project's groups with their names, the main one first. */
     public function serviceLabels(): array
     {
-        return collect($this->services)->mapWithKeys(fn ($s) => [$s => config("teams.services.$s.label", $s)])->all();
+        return collect($this->services)->mapWithKeys(fn ($s) => [$s => WorkGroup::label($s)])->all();
     }
 
     public function organization(): BelongsTo
@@ -62,6 +66,23 @@ class Project extends Model
         return $this->hasMany(Approval::class)->orderByDesc('id');
     }
 
+    public function checks(): HasMany
+    {
+        return $this->hasMany(ProjectCheck::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** 0 for Onboarding to 3 for Closed. */
+    public function phaseNumber(): int
+    {
+        return (int) array_search($this->phase, array_keys(config('teams.project_phases')), true);
+    }
+
+    /** Moves it to another phase or puts it on hold: its own manager, and everyone who may manage projects. */
+    public function canMove(User $user): bool
+    {
+        return ! $user->isClient() && ($user->allows('manage') || $this->manager_id === $user->id);
+    }
+
     public function recurring(): HasMany
     {
         return $this->hasMany(RecurringRule::class)->orderBy('next_on')->orderBy('id');
@@ -71,14 +92,25 @@ class Project extends Model
     public function scopeVisibleTo(Builder $q, User $user): void
     {
         if ($user->isClient()) {
-            $q->where('projects.organization_id', $user->organization_id ?? 0)->whereNotIn('projects.status', ['planning', 'archived']);
+            $q->where('projects.organization_id', $user->organization_id ?? 0)->shownToClient();
         } elseif (! $user->allows('all_projects')) {
             $q->where(fn ($w) => $w->where('projects.manager_id', $user->id)
                 ->orWhereHas('members', fn ($m) => $m->whereKey($user->id)));
         }
     }
 
-    /** Projects that cover this service, or all of them when none is given. Tasks have their own: Task::inService(). */
+    /** Clients don't see a project before it is active, also when it is put on hold before that, or once it is archived. */
+    public function scopeShownToClient(Builder $q): void
+    {
+        $q->where('projects.phase', '<>', 'onboarding')->where('projects.status', '<>', 'archived');
+    }
+
+    public function isShownToClient(): bool
+    {
+        return $this->phase !== 'onboarding' && $this->status !== 'archived';
+    }
+
+    /** Projects that cover this group, or all of them when none is given. Tasks have their own: Task::inService(). */
     public function scopeInService(Builder $q, ?string $service): void
     {
         $q->when($service, fn ($w) => $w->whereJsonContains('projects.services', $service));
@@ -86,7 +118,7 @@ class Project extends Model
 
     public function scopeOpen(Builder $q): void
     {
-        $q->whereIn('projects.status', ['planning', 'active', 'on_hold']);
+        $q->whereIn('projects.status', ['onboarding', 'active', 'offboarding', 'on_hold']);
     }
 
     /** Adds the counts that health() and the progress bars use. */
@@ -115,7 +147,7 @@ class Project extends Model
      */
     public function health(): array
     {
-        if (in_array($this->status, ['completed', 'archived', 'on_hold'], true)) {
+        if (in_array($this->status, ['closed', 'archived', 'on_hold'], true)) {
             return ['idle', config("teams.project_statuses.{$this->status}"), '', null, []];
         }
         $c = config('teams.health');

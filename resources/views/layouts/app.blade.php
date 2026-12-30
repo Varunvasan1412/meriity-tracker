@@ -14,6 +14,7 @@
 @php($more = array_values(array_filter([
     $me->allows('assign') ? ['workload', 'Workload', 'load'] : null,
     ['activity', 'Activity', 'activity'],
+    $me->allows('owners') ? ['work-list', 'Master list', 'tasks'] : null,
     $me->allows('admin') ? ['team.index', 'Team', 'team'] : null,
     $me->allows('admin') ? ['security-log', 'Security log', 'lock'] : null,
     $me->allows('admin') ? ['settings', 'Settings', 'gear'] : null,
@@ -82,7 +83,7 @@
             <x-field label="What needs to be done?" name="title" bag="quick"><input name="title" required maxlength="200" value="{{ $errors->quick->any() ? old('title') : '' }}" autofocus autocomplete="off"></x-field>
             <div class="grid2">
                 <x-field label="Project" name="project_id" bag="quick"><select name="project_id" required><x-options :list="$quickProjects->pluck('name', 'id')" :value="$errors->quick->any() ? old('project_id') : ($currentProject ?? null)" empty="Choose a project" /></select></x-field>
-                <x-field label="Service" name="service" bag="quick" hidden><x-service-pick :projects="$quickProjects" :value="$errors->quick->any() ? old('service') : null" /></x-field>
+                <x-field label="Group" name="service" bag="quick" hidden><x-service-pick :projects="$quickProjects" :value="$errors->quick->any() ? old('service') : null" /></x-field>
                 <x-field label="Assign to" name="assignee_id" bag="quick">
                     @if ($me->allows('assign'))
                         <select name="assignee_id"><x-options :list="$quickPeople->pluck('name', 'id')" :value="$errors->quick->any() ? old('assignee_id') : null" empty="Nobody yet" /></select>

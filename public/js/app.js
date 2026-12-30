@@ -302,16 +302,54 @@
       s.addEventListener("change", sync);
       sync();
     });
-    // New project: list the standard tasks of the chosen services.
-    const services = $("[data-services]");
-    if (services) {
+    // New project: the type decides the groups, the groups decide the sub-groups, and those decide the tasks.
+    $$("[data-picker]").forEach((f) => {
+      const box = $("[data-tasks]", f);
+      const fits = (el, type) => el.dataset.types.split(" ").includes(type);
       const sync = () => {
-        const on = $$(":checked", services).map((c) => c.value);
-        $$("[data-starter]").forEach((p) => (p.hidden = !on.includes(p.dataset.starter)));
+        const type = $("[name=type]:checked", f)?.value;
+        const offer = (l, ok) => {
+          l.hidden = !ok;
+          if (!ok) $("input", l).checked = false; // what isn't on screen is not chosen
+        };
+        $("[data-first]", f).hidden = !!type;
+        $$('label:has([name="services[]"])', f).forEach((l) => offer(l, fits(l, type)));
+        const groups = $$('[name="services[]"]:checked', f).map((c) => c.value);
+        $$("[data-subs]", f).forEach((set) => {
+          const on = groups.includes(set.dataset.subs);
+          const subs = $$("label", set);
+          subs.forEach((l) => offer(l, on && fits(l, type)));
+          set.hidden = subs.every((l) => l.hidden);
+        });
+        const picked = $$('[name="subgroups[]"]:checked', f).map((c) => c.value);
+        $$("[data-sub]", box).forEach((part) => {
+          const on = picked.includes(part.dataset.sub);
+          const tasks = $$("[data-type]", part);
+          tasks.forEach((l) => (l.hidden = !on || l.dataset.type !== type));
+          part.hidden = !on || tasks.every((l) => l.hidden);
+        });
+        box.hidden = !groups.length;
+        $("[data-none]", box).hidden = !!picked.length;
+        const n = $$('[data-type]:not([hidden]) [name="templates[]"]:checked', box).length;
+        $("[data-chosen]", box).textContent = picked.length ? `${n} will be added` : "";
       };
-      services.addEventListener("change", sync);
+      f.addEventListener("change", sync);
       sync();
-    }
+    });
+    // Master list: how often, for the chosen type.
+    $$("[data-often]").forEach((f) => {
+      const often = f.elements.frequency;
+      const sync = () => {
+        const type = $("[name=type]:checked", f)?.value;
+        $$("[data-for]", f).forEach((el) => {
+          el.hidden = el.dataset.for !== type;
+          if (el.tagName === "OPTGROUP") el.disabled = el.hidden;
+        });
+        if (often.selectedOptions[0]?.parentElement.disabled ?? true) often.value = type === "recurring" ? "monthly" : "once";
+      };
+      f.addEventListener("change", sync);
+      sync();
+    });
     // New task in a project with several services: which one is it for? The project's main service comes first.
     $$("[data-services-of]").forEach((s) => {
       const labels = JSON.parse(s.dataset.servicesOf);

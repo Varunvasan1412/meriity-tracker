@@ -75,7 +75,7 @@ class ClientController extends Controller
         $me = $this->me();
         $client = Organization::visibleTo($me)->findOrFail($id);
         $d = $request->validateWithBag('update', ['body' => ['required', 'string', 'max:3000'], 'project_id' => ['nullable', 'integer']], ['body.required' => 'Write something first.']);
-        $project = empty($d['project_id']) ? null : Project::visibleTo($me)->where('organization_id', $client->id)->whereNotIn('status', ['planning', 'archived'])->findOrFail($d['project_id']);
+        $project = empty($d['project_id']) ? null : Project::visibleTo($me)->where('organization_id', $client->id)->shownToClient()->findOrFail($d['project_id']);
         ClientUpdate::create(['organization_id' => $client->id, 'project_id' => $project?->id, 'user_id' => $me->id, 'body' => $d['body']]);
         $people = $client->users()->active()->get();
         if (config('teams.client_portal')) {

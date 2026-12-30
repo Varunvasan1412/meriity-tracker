@@ -50,7 +50,16 @@ To refuse every client account at once, set `TEAMS_CLIENT_PORTAL=false` and run 
 
 ## Updating later
 
-Upload the new `meriity-teams.zip` to the same place and run the same command. Your settings, database and uploaded files stay.
+1. In File Manager, upload the new `meriity-teams.zip` to `domains/teams.meriity.com/` and let it replace the old one.
+2. Connect over SSH and run the same command:
+
+```bash
+cd ~/domains/teams.meriity.com && unzip -oq meriity-teams.zip -d meriity-teams && bash meriity-teams/deploy/install.sh
+```
+
+Your settings, database and uploaded files stay. The command first saves a copy of the database in `meriity-teams/storage/app/private/backups` and keeps the last five. It ends with "Updated". While it runs, visitors see a short "back soon" page.
+
+**To go back to the copy:** in hPanel, open phpMyAdmin for this database, choose Import and pick the newest `teams-….sql.gz` (download it in File Manager first). Everything entered after the copy was made is lost, and the older app files are needed too, so ask for help before doing this.
 
 Never delete `meriity-teams/storage` or `meriity-teams/.env`: uploaded files live in the first, and the second holds the key that two-step sign-in needs.
 

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use LogicException;
 
-/** One thing that happened to a task or issue. Never edited or deleted. */
+/** One thing that happened to a task, a request or a project. Never edited or deleted. */
 class WorkEvent extends Model
 {
     public const UPDATED_AT = null;
@@ -77,6 +77,12 @@ class WorkEvent extends Model
         ]);
     }
 
+    /** Something about the project as a whole: its phase or its checklist. */
+    public static function onProject(Project $project, User $by, string $type, ?string $old, ?string $new, ?string $note = null, array $meta = []): self
+    {
+        return self::create(['project_id' => $project->id, 'user_id' => $by->id, 'type' => $type, 'old_value' => $old, 'new_value' => $new, 'note' => $note ? Str::limit($note, 490) : null, 'meta' => $meta ?: null]);
+    }
+
     /** The event as a sentence after the person's name: "moved this from Ready to In progress". */
     public function sentence(): string
     {
@@ -86,7 +92,8 @@ class WorkEvent extends Model
             in_array($this->type, ['priority', 'severity'], true) => config('teams.priorities.'.$v, $v),
             in_array($this->type, ['due_date', 'start_date'], true) => date('j M Y', strtotime($v)),
             $this->type === 'category' => config('teams.categories.'.$v, $v),
-            $this->type === 'service' => config("teams.services.$v.label", $v),
+            $this->type === 'service' => WorkGroup::label($v),
+            in_array($this->type, ['phase', 'project_state'], true) => config('teams.project_statuses.'.$v, $v),
             $this->type === 'type' => config('teams.issue_types.'.$v, $v),
             default => $v,
         };
@@ -114,7 +121,7 @@ class WorkEvent extends Model
             'start_date' => $change('start date'),
             'title' => $change('title'),
             'category' => $change('category'),
-            'service' => $change('service'),
+            'service' => $change('group'),
             'type' => $change('type'),
             'estimate' => $change('estimate in hours'),
             'actual' => $change('time spent in hours'),
@@ -135,6 +142,16 @@ class WorkEvent extends Model
             'approval_requested' => "asked the client to approve $new",
             'approval_decided' => 'answered the approval request: '.config("teams.approval_statuses.{$this->new_value}", $new),
             'approval_withdrawn' => "withdrew the approval request $old",
+            'phase' => "moved the project from $old to $new",
+            'project_state' => match (true) {
+                $this->new_value === 'on_hold' => 'put the project on hold',
+                $this->new_value === 'archived' => 'archived the project',
+                $this->old_value === 'archived' => 'brought the project back from the archive',
+                default => 'started the project again',
+            },
+            'check' => "ticked \"$new\" in the ".config("teams.project_phases.{$this->meta['phase']}").' checklist',
+            'uncheck' => "unticked \"$new\" in the ".config("teams.project_phases.{$this->meta['phase']}").' checklist',
+            'checklist' => "changed the project's checklists",
             default => $this->type,
         };
     }

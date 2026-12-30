@@ -74,11 +74,20 @@ else
   say "Keeping the existing .env"
 fi
 
-say "Creating or updating the tables"
 "$PHP" artisan package:discover --quiet
+
+# ---- an update: visitors get a short "back soon" page, and the database is copied before anything in it changes ----
+if [ "$NEW" = 0 ]; then
+  say "Saving a copy of the database first"
+  "$PHP" artisan down --retry=30 --quiet
+  trap 'printf "\n\033[1;31m✗ The update stopped before it was finished, so the site is showing its \"back soon\" page. Nothing you had was deleted.\033[0m\n  Run the same command again. If it stops again, send the lines above to whoever helps you with the app.\n\n" >&2' ERR
+  "$PHP" artisan teams:backup || die "The database could not be copied, so nothing in it was changed. The site shows its \"back soon\" page until the update is finished. Run this again. If it stops again, send the lines above to whoever helps you with the app."
+fi
+
+say "Creating or updating the tables"
 if ! "$PHP" artisan migrate --force; then
-  [ "$NEW" = 1 ] && rm -f .env
-  die "The database step failed. Check the details in hPanel and run this again."
+  if [ "$NEW" = 1 ]; then rm -f .env; die "The database step failed. Check the details in hPanel and run this again."; fi
+  die "The database step failed. The site shows its \"back soon\" page and your copy of the database is in meriity-teams/storage/app/private/backups. Run this again. If it stops again, send the lines above to whoever helps you with the app."
 fi
 "$PHP" artisan config:cache --quiet
 "$PHP" artisan route:cache --quiet
@@ -88,6 +97,8 @@ say "Publishing to $SITE"
 for d in css js fonts brand; do mkdir -p "$SITE/$d"; cp -R "public/$d/." "$SITE/$d/"; done
 cp public/.htaccess public/robots.txt "$SITE/"
 cp deploy/site-index.php "$SITE/index.php"
+trap - ERR
+[ "$NEW" = 1 ] || "$PHP" artisan up --quiet
 
 if [ "$NEW" = 1 ]; then
   printf '\n\033[1;32m✓ Installed.\033[0m Open https://%s/setup and create the owner account with this setup key:\n\n    %s\n\n' "$DOMAIN" "$KEY"

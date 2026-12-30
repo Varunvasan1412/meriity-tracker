@@ -6,6 +6,7 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\SavedReport;
 use App\Models\User;
+use App\Models\WorkGroup;
 use App\Rules\Day;
 use App\Support\Alerts;
 use App\Support\Audit;
@@ -119,7 +120,7 @@ class ReportController extends Controller
             'period' => ['nullable', Rule::in(array_keys(Report::PERIODS))],
             'from' => ['nullable', 'date_format:Y-m-d', 'after:2000-01-01'], 'to' => ['nullable', 'date_format:Y-m-d', 'before:2100-01-01'],
             'project' => ['nullable', 'integer'], 'client' => ['nullable', 'integer'], 'person' => ['nullable', 'integer'],
-            'service' => ['nullable', Rule::in(array_keys(config('teams.services')))], 'category' => ['nullable', Rule::in(array_keys(config('teams.categories')))], 'priority' => ['nullable', Rule::in(array_keys(config('teams.priorities')))],
+            'service' => ['nullable', Rule::in(array_keys(WorkGroup::names()))], 'category' => ['nullable', Rule::in(array_keys(config('teams.categories')))], 'priority' => ['nullable', Rule::in(array_keys(config('teams.priorities')))],
         ])->valid(); // a filter that makes no sense is ignored
         $d = array_filter($d, fn ($v) => $v !== null && $v !== '');
         $d['period'] ??= 'this_week';
@@ -149,7 +150,7 @@ class ReportController extends Controller
             isset($f['client']) ? Organization::visibleTo($me)->find($f['client'])?->name : null,
             isset($f['project']) ? Project::visibleTo($me)->find($f['project'])?->name : null,
             ! $me->allows('assign') ? $me->name : (isset($f['person']) ? User::staff()->find($f['person'])?->name : null),
-            isset($f['service']) ? config("teams.services.{$f['service']}.label") : null,
+            isset($f['service']) ? WorkGroup::label($f['service']) : null,
             isset($f['category']) ? config("teams.categories.{$f['category']}") : null,
             isset($f['priority']) ? config("teams.priorities.{$f['priority']}").' priority' : null,
         ])) ?: 'All work';

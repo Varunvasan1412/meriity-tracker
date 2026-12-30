@@ -21,7 +21,7 @@
                     @if ($hands)<select name="tasks[{{ $i }}][assignee_id]" aria-label="Assign to"><x-options :list="$people->pluck('name', 'id')" :value="$d['assignee_id']" empty="Nobody yet" /></select>@endif
                     <select name="tasks[{{ $i }}][priority]" aria-label="Priority"><x-options :list="config('teams.priorities')" :value="$d['priority']" /></select>
                     <input type="date" min="2000-01-01" max="2099-12-31" name="tasks[{{ $i }}][due_date]" value="{{ $d['due_date'] }}" aria-label="Due date">
-                    <x-service-pick :projects="$projects" :name="'tasks['.$i.'][service]'" :value="$d['service'] ?? null" aria-label="Service" hidden /></div>
+                    <x-service-pick :projects="$projects" :name="'tasks['.$i.'][service]'" :value="$d['service'] ?? null" aria-label="Group" hidden /></div>
                     <input type="hidden" name="tasks[{{ $i }}][estimate_hours]" value="{{ $d['estimate_hours'] }}"><input type="hidden" name="tasks[{{ $i }}][description]" value="{{ $d['description'] }}">
                     <input type="hidden" name="tasks[{{ $i }}][unknown_project]" value="{{ $d['unknown_project'] }}"><input type="hidden" name="tasks[{{ $i }}][named]" value="{{ $d['named'] }}">
                     @if ($d['unknown_project'] && ! $d['project_id'])<p class="hint ask">"{{ $d['unknown_project'] }}" isn't in your list of projects. Choose one of yours, or untick this task.</p>@endif

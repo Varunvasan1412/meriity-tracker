@@ -148,7 +148,7 @@ class Report
     public static function client(User $me, Organization $org, ?Project $project, string $from, string $to): array
     {
         [$a, $b] = self::bounds($from, $to);
-        $tasks = Task::where('client_visible', true)->whereHas('project', fn ($p) => $p->visibleTo($me)->where('organization_id', $org->id)->whereNotIn('status', ['planning', 'archived'])->when($project, fn ($q) => $q->whereKey($project->id)))->with('project');
+        $tasks = Task::where('client_visible', true)->whereHas('project', fn ($p) => $p->visibleTo($me)->where('organization_id', $org->id)->shownToClient()->when($project, fn ($q) => $q->whereKey($project->id)))->with('project');
         $issues = Issue::visibleTo($me)->where('organization_id', $org->id)->when($project, fn ($q) => $q->where('project_id', $project->id));
         $done = (clone $tasks)->where('status', 'completed')->whereBetween('completed_at', [$a, $b])->orderByDesc('completed_at')->get();
         $days = self::days($from, $to);
@@ -176,7 +176,7 @@ class Report
     /** The projects a report covers, named when someone can open only some of the client's. Null for all of them. */
     public static function only(User $me, Organization $org): ?string
     {
-        $all = $org->projects()->whereNotIn('status', ['planning', 'archived']);
+        $all = $org->projects()->shownToClient();
         $own = (clone $all)->visibleTo($me)->orderBy('name')->pluck('name');
 
         return $own->count() === $all->count() ? null : ($own->count() > 3 ? $own->count().' projects' : ($own->join(', ', ' and ') ?: 'No projects'));

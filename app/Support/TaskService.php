@@ -28,7 +28,7 @@ class TaskService
                 'title' => $data['title'],
                 'description' => $data['description'] ?? null,
                 'category' => $data['category'] ?? null,
-                // Always one of the project's services; the main one unless another was chosen.
+                // Always one of the project's groups; the main one unless another was chosen.
                 'service' => in_array($data['service'] ?? null, $project->services, true) ? $data['service'] : $project->service,
                 'priority' => (int) ($data['priority'] ?? 2),
                 'assignee_id' => $data['assignee_id'] ?? null,
@@ -40,6 +40,7 @@ class TaskService
                 'client_visible' => (bool) ($data['client_visible'] ?? false),
                 'recurring_rule_id' => $data['recurring_rule_id'] ?? null,
                 'recurring_on' => $data['recurring_on'] ?? null,
+                'work_template_id' => $data['work_template_id'] ?? null,
             ]);
             $task->project_id = $project->id;
             $task->issue_id = $issue?->id;

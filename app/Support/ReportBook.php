@@ -126,13 +126,13 @@ class ReportBook
 
     private static function tasks(Xlsx $x, array $r): void
     {
-        $cols = ['Task', 'Title', 'Project', 'Client', 'Person', 'Status', 'Priority', 'Kind of work', 'Service', 'Due', 'Finished', 'On time', 'Estimate (hours)', 'Spent (hours)', 'Blocked by'];
+        $cols = ['Task', 'Title', 'Project', 'Client', 'Person', 'Status', 'Priority', 'Kind of work', 'Group', 'Due', 'Finished', 'On time', 'Estimate (hours)', 'Spent (hours)', 'Blocked by'];
         $rows = [self::heads($cols, ['Estimate (hours)', 'Spent (hours)'])];
         $links = [];
         foreach ([...$r['done'], ...$r['open']] as $t) {
             $links['A'.(count($rows) + 1)] = route('tasks.show', $t['id']);
             $rows[] = [[$t['ref'], 'link'], [$t['title'], 'text'], [$t['project'], 'text'], [$t['client'] ?? 'Internal', 'text'], [$t['person'] ?? 'Nobody', $t['person'] ? 'text' : 'risk'], [config("teams.task_statuses.{$t['status']}"), 'text'], [config("teams.priorities.{$t['priority']}"), $t['priority'] === 0 ? 'risk' : 'text'],
-                [$t['category'] ? config("teams.categories.{$t['category']}") : null, 'text'], [config("teams.services.{$t['service']}.label"), 'text'], [Xlsx::date($t['due']), ! $t['done'] && $t['late'] ? 'latedate' : 'date'], [Xlsx::date($t['done']), 'date'],
+                [$t['category'] ? config("teams.categories.{$t['category']}") : null, 'text'], [\App\Models\WorkGroup::label($t['service']), 'text'], [Xlsx::date($t['due']), ! $t['done'] && $t['late'] ? 'latedate' : 'date'], [Xlsx::date($t['done']), 'date'],
                 $t['done'] ? ($t['due'] ? [$t['late'] ? 'Late' : 'On time', $t['late'] ? 'risk' : 'good'] : ['No due date', 'text']) : [$t['late'] ? 'Overdue' : null, 'risk'], [$t['estimate'], 'num'], [$t['hours'], 'num'], [$t['why'], 'indent']];
         }
         $x->sheet('Tasks', count($rows) > 1 ? $rows : [...$rows, ['No finished or open tasks.']], ['widths' => [12, 44, 24, 22, 20, 18, 11, 16, 36, 14, 14, 13, 11, 11, 28], 'freeze' => 1, 'heights' => [1 => 32], 'links' => $links, 'wide' => true] + (count($rows) > 1 ? ['table' => [1, $cols]] : []));

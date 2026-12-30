@@ -20,8 +20,8 @@ class ApprovalController extends Controller
             'link' => $this->webAddress($request, 'link'),
             'then_status' => ['required', 'in:completed,in_progress'],
         ]);
-        if (! $task->project->organization_id || in_array($task->project->status, ['planning', 'archived'], true)) {
-            throw ValidationException::withMessages(['title' => $task->project->organization_id ? 'The client can\'t see this project while it is '.mb_strtolower(config("teams.project_statuses.{$task->project->status}")).'.' : 'This is an internal project, so there is no client to ask.'])->errorBag('approval');
+        if (! $task->project->organization_id || ! $task->project->isShownToClient()) {
+            throw ValidationException::withMessages(['title' => $task->project->organization_id ? 'The client can\'t see this project '.($task->project->status === 'archived' ? 'because it is archived.' : 'until it is in Active.') : 'This is an internal project, so there is no client to ask.'])->errorBag('approval');
         }
         $approvals->ask($task, $d, $this->me());
         $people = $task->project->organization->users()->active()->count();

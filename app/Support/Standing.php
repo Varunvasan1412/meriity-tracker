@@ -19,8 +19,8 @@ class Standing
     /** @param Collection<int, Project> $projects the client's projects this person can open, from withCounts() */
     public static function of(User $me, Organization $client, Collection $projects): array
     {
-        $shown = $projects->whereIn('status', ['active', 'on_hold']);
-        $shown = ($shown->isEmpty() ? $projects->where('status', 'completed') : $shown)->values();
+        $shown = $projects->whereIn('status', ['active', 'offboarding', 'on_hold'])->filter->isShownToClient();
+        $shown = ($shown->isEmpty() ? $projects->where('status', 'closed') : $shown)->values();
         $tasks = Task::visibleTo($me)->whereIn('project_id', $shown->modelKeys())->with('assignee')
             ->orderByRaw('due_date IS NULL')->orderBy('due_date')->orderBy('priority')->orderBy('id')->get()->groupBy('project_id');
         $doing = fn (Task $t) => config("teams.client_task_statuses.{$t->status}") === 'In progress';
@@ -37,7 +37,7 @@ class Standing
                 'now' => $theirs->filter($doing)->values(), 'next' => $theirs->where('status', 'ready')->values(),
                 'internal' => $all->where('client_visible', false)->filter($doing)->count(),
                 'finish' => match (true) {
-                    $p->status === 'completed' => 'finished', $p->status === 'on_hold' => 'on_hold', ! $p->due_date => 'none',
+                    $p->status === 'closed' => 'finished', $p->status === 'on_hold' => 'on_hold', ! $p->due_date => 'none',
                     $late, $level === 'risk', $p->overdue_count > 0 => 'unsure', default => 'date',
                 },
             ];
@@ -46,7 +46,7 @@ class Standing
         $needs = Approval::visibleTo($me)->open()->whereIn('project_id', $shown->modelKeys())->where('organization_id', $client->id)->oldest('id')->pluck('title')->map(fn ($t) => "your approval of \"$t\"")
             ->concat($client->issues()->visibleTo($me)->where('status', 'needs_info')->where(fn ($q) => $q->whereNull('project_id')->orWhereIn('project_id', $shown->modelKeys()))->oldest('id')->pluck('title')->map(fn ($t) => "more information about \"$t\""))->all();
 
-        return ['rows' => $rows, 'message' => $rows ? self::message($me, $client, $rows, $needs) : '', 'only' => Report::only($me, $client), 'planning' => $projects->where('status', 'planning')->count()];
+        return ['rows' => $rows, 'message' => $rows ? self::message($me, $client, $rows, $needs) : '', 'only' => Report::only($me, $client), 'planning' => $projects->where('phase', 'onboarding')->count()];
     }
 
     /** Plain text, so it reads the same in an email and in WhatsApp. */

@@ -8,7 +8,9 @@ Installing, updating and the optional extras: see [SETUP.md](SETUP.md). How it s
 
 | What | Where |
 |---|---|
-| Roles, statuses, priorities, service templates, scoring rules, limits | `config/teams.php` |
+| Roles, statuses, phases, priorities, scoring rules, limits | `config/teams.php` |
+| Groups, sub-groups, standard tasks and checklists | The database, edited by an owner under Master list. `database/data/work-list.php` is only the starting list |
+| Moving a project between phases | `app/Support/Phases.php` |
 | Who can see a record | `scopeVisibleTo()` in `app/Models/*` (every lookup goes through it) |
 | Who can change a task | `Task::canManage()` and `Task::canWork()` |
 | Task rules, board order and history | `app/Support/TaskService.php` |

@@ -6,6 +6,7 @@ use App\Models\Issue;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\WorkGroup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -61,14 +62,14 @@ abstract class Controller
     /** For new tasks. TaskService makes sure it is one of the project's. */
     protected function serviceRule(): array
     {
-        return ['nullable', Rule::in(array_keys(config('teams.services')))];
+        return ['nullable', Rule::in(array_keys(WorkGroup::names()))];
     }
 
-    /** The service line chosen in a page's filter, or null for any. */
+    /** The group chosen in a page's filter, or null for any. */
     protected function service(): ?string
     {
         $service = request()->query('service');
 
-        return is_string($service) && array_key_exists($service, config('teams.services')) ? $service : null;
+        return is_string($service) && array_key_exists($service, WorkGroup::names()) ? $service : null;
     }
 }

@@ -52,7 +52,7 @@
             @if ($task->collaborators->isNotEmpty())<div><dt>Collaborators</dt><dd>{{ $task->collaborators->pluck('name')->implode(', ') }}</dd></div>@endif
             <div><dt>Due</dt><dd><x-due :task="$task" />@if ($task->due_date) <small>{{ $task->due_date->format('j M Y') }}</small>@endif</dd></div>
             @if ($task->start_date)<div><dt>Start</dt><dd>{{ $task->start_date->format('j M Y') }}</dd></div>@endif
-            <div><dt>Service</dt><dd>{{ config("teams.services.{$task->service}.label") ?? 'None' }}</dd></div>
+            <div><dt>Group</dt><dd>{{ \App\Models\WorkGroup::label($task->service) ?: 'None' }}</dd></div>
             <div><dt>Category</dt><dd>{{ config("teams.categories.{$task->category}") ?? 'None' }}</dd></div>
             <div><dt>Hours</dt><dd>{{ $task->actual_hours !== null ? (float) $task->actual_hours : 0 }} spent{{ $task->estimate_hours !== null ? ' of '.(float) $task->estimate_hours.' estimated' : '' }}</dd></div>
             <div><dt>Client</dt><dd>{{ $task->project->organization?->name ?? 'Internal' }} <small>{{ $task->client_visible ? 'Client-visible task' : 'Internal task' }}</small></dd></div>
@@ -87,7 +87,7 @@
                 <x-field label="Reviewer" name="reviewer_id"><select name="reviewer_id"><x-options :list="$with($task->reviewer)" :value="old('reviewer_id', $task->reviewer_id)" empty="No review needed" /></select></x-field>
             @endif
             <x-field label="Priority" name="priority"><select name="priority"><x-options :list="config('teams.priorities')" :value="old('priority', $task->priority)" /></select></x-field>
-            @if (count($task->project->services) > 1)<x-field label="Service" name="service"><select name="service"><x-options :list="$task->project->serviceLabels()" :value="old('service', $task->service)" /></select></x-field>@endif
+            @if (count($task->project->services) > 1)<x-field label="Group" name="service"><select name="service"><x-options :list="$task->project->serviceLabels()" :value="old('service', $task->service)" /></select></x-field>@endif
             <x-field label="Category" name="category"><select name="category"><x-options :list="config('teams.categories')" :value="old('category', $task->category)" empty="None" /></select></x-field>
             <x-field label="Start date" name="start_date"><input type="date" min="2000-01-01" max="2099-12-31" name="start_date" value="{{ old('start_date', $task->start_date?->format('Y-m-d')) }}"></x-field>
             <x-field label="Due date" name="due_date"><input type="date" min="2000-01-01" max="2099-12-31" name="due_date" value="{{ old('due_date', $task->due_date?->format('Y-m-d')) }}"></x-field>

@@ -25,5 +25,5 @@
         </div>
     @endforeach
     <details><summary>Read or change the message first</summary><textarea id="standing-text" rows="{{ min(18, substr_count($message, "\n") + 2) }}" aria-label="Message for {{ $client->name }}">{{ $message }}</textarea></details>
-    <p class="foot">The message and the counts use only work the client can see.{{ $only ? " They cover $only, the ones you can open." : '' }}{{ $planning ? ' Projects still being planned are left out.' : '' }}</p>
+    <p class="foot">The message and the counts use only work the client can see.{{ $only ? " They cover $only, the ones you can open." : '' }}{{ $planning ? ' Projects still in onboarding are left out.' : '' }}</p>
 </section>

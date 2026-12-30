@@ -13,7 +13,7 @@
     <div class="stack w5">
         <section class="panel grow">
             <header><h2>Work nobody has</h2></header>
-            @if ($free->isEmpty())<p class="empty">{{ $service ? 'Every ready task in this service has someone on it.' : "Every task that's ready has someone on it." }}</p>@else
+            @if ($free->isEmpty())<p class="empty">{{ $service ? 'Every ready task in this group has someone on it.' : "Every task that's ready has someone on it." }}</p>@else
             <ul class="give">@foreach ($free as $t)@php($s = $suggest[$t->id])
                 <li><div class="trow-main"><a href="{{ route('tasks.show', $t->id) }}">{{ $t->title }}</a><small>{{ $t->project->name }} · <x-due :task="$t" />{{ $t->assignee ? ' · still with '.$t->assignee->name.', who is switched off' : '' }}</small>
                     <small>@if ($s)<b>{{ $s[0]->name }}</b> could take it: {{ $s[1] }}.@else Nobody on the project has room. @endif</small></div>

@@ -13,6 +13,7 @@ use App\Http\Controllers\FileController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\IssueController;
 use App\Http\Controllers\NotesController;
+use App\Http\Controllers\PhaseController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\RecurringController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\WorkListController;
 use App\Http\Controllers\WorkloadController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,7 +29,9 @@ Route::pattern('id', '[0-9]{1,18}');
 Route::pattern('rule', '[0-9]{1,18}');
 Route::pattern('person', '[0-9]{1,18}');
 Route::pattern('update', '[0-9]{1,18}');
+Route::pattern('check', '[0-9]{1,18}');
 Route::pattern('type', 'tasks|issues');
+Route::pattern('kind', 'group|sub-group');
 
 // Visitors get the landing page. Anyone signed in goes straight to their own start page.
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -114,7 +118,6 @@ Route::middleware(['signed-in', 'throttle:app'])->group(function () {
             Route::get('workload', [WorkloadController::class, 'index'])->name('workload');
             Route::post('workload/{id}', [WorkloadController::class, 'assign'])->name('workload.assign');
             Route::post('projects/{id}/recurring', [RecurringController::class, 'store'])->name('recurring.store');
-            Route::post('projects/{id}/recurring/standard', [RecurringController::class, 'standard'])->name('recurring.standard');
             Route::put('projects/{id}/recurring/{rule}', [RecurringController::class, 'update'])->name('recurring.update');
             Route::post('projects/{id}/recurring/{rule}/toggle', [RecurringController::class, 'toggle'])->name('recurring.toggle');
             Route::delete('projects/{id}/recurring/{rule}', [RecurringController::class, 'destroy'])->name('recurring.destroy');
@@ -127,6 +130,26 @@ Route::middleware(['signed-in', 'throttle:app'])->group(function () {
             Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
             Route::get('projects/{id}/edit', [ProjectController::class, 'edit'])->name('projects.edit');
             Route::put('projects/{id}', [ProjectController::class, 'update'])->name('projects.update');
+        });
+
+        // Who may move a project is Project::canMove(): also a project's own manager with a smaller role.
+        Route::post('projects/{id}/checks/{check}', [PhaseController::class, 'tick'])->name('checks.tick');
+        Route::post('projects/{id}/phase', [PhaseController::class, 'move'])->name('phase.move');
+        Route::post('projects/{id}/state', [PhaseController::class, 'state'])->name('phase.state');
+
+        Route::middleware('role:owners')->group(function () {
+            Route::put('projects/{id}/checks', [PhaseController::class, 'edit'])->name('checks.edit');
+            Route::get('master-list', [WorkListController::class, 'index'])->name('work-list');
+            Route::get('master-list/tasks/new', [WorkListController::class, 'editTask'])->name('work-list.task.new');
+            Route::get('master-list/tasks/{id}', [WorkListController::class, 'editTask'])->name('work-list.task');
+            Route::post('master-list/tasks/{id?}', [WorkListController::class, 'saveTask'])->name('work-list.task.save');
+            Route::get('master-list/checklists', [WorkListController::class, 'checklists'])->name('work-list.checklists');
+            Route::get('master-list/checklists/new', [WorkListController::class, 'editItem'])->name('work-list.item.new');
+            Route::get('master-list/checklists/{id}', [WorkListController::class, 'editItem'])->name('work-list.item');
+            Route::post('master-list/checklists/{id?}', [WorkListController::class, 'saveItem'])->name('work-list.item.save');
+            Route::get('master-list/{kind}/new', [WorkListController::class, 'editName'])->name('work-list.name.new');
+            Route::get('master-list/{kind}/{id}', [WorkListController::class, 'editName'])->name('work-list.name');
+            Route::post('master-list/{kind}/{id?}', [WorkListController::class, 'saveName'])->name('work-list.name.save');
         });
 
         Route::get('tasks', [TaskController::class, 'index'])->name('tasks.index');

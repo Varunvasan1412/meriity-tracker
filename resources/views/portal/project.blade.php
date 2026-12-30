@@ -6,7 +6,7 @@
 <div class="bento">
     <section class="panel lit w5">
         <div class="row"><div><p class="fig giant">{{ $project->shared_done_count }}</p><p class="say">of {{ $project->shared_count }} {{ Str::plural('piece', $project->shared_count) }} of work done</p></div><div class="ring-b"><x-ring :value="$pct" size="84" :text="$pct.'%'" :label="$pct.'% done'" /></div></div>
-        <p class="foot">{{ $project->status === 'active' ? '' : config("teams.project_statuses.{$project->status}").'. ' }}{{ $project->due_date ? 'Due '.$project->due_date->format('j F Y').'.' : '' }}{{ $project->manager ? ' Your contact is '.$project->manager->name.'.' : '' }}</p>
+        <p class="foot">{{ ['on_hold' => 'On hold. ', 'closed' => 'Finished. '][$project->status] ?? '' }}{{ $project->due_date ? 'Due '.$project->due_date->format('j F Y').'.' : '' }}{{ $project->manager ? ' Your contact is '.$project->manager->name.'.' : '' }}</p>
     </section>
     <section class="panel w7">
         @if ($approvals->isNotEmpty())<header><h2>Needs your answer</h2></header><ul class="plain">@foreach ($approvals as $a)<li><a href="{{ route('portal.approval', $a->id) }}">{{ $a->title }}</a><small>since {{ $a->created_at->format('j M') }}</small></li>@endforeach</ul>
